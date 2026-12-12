@@ -15,6 +15,7 @@ import { sampleWeek } from '@/lib/sample';
 import { getOrCreateLink, revokeLink, tokenFor, type ShareKind } from '@/lib/share';
 import { clearWeek, insertWeek, restoreSnapshot, takeSnapshot, type Tx } from '@/lib/store';
 import { isValidTimeZone, plural, zonedToday } from '@/lib/week';
+import { resetForNewWeek } from '@/lib/week-rollover';
 import { nextWeek } from '@/lib/wrap-up';
 
 // Every change to a household's week. Each action:
@@ -333,11 +334,7 @@ export async function startNextWeek(): Promise<ActionResult> {
     const kept = next.week.events.length;
     const undoId = await db.transaction(async (tx) => {
       const snap = await takeSnapshot(tx, h.id);
-      await tx.delete(events).where(and(eq(events.householdId, h.id), eq(events.repeat, false)));
-      await tx.update(events).set({ done: false }).where(eq(events.householdId, h.id));
-      await tx.delete(dinners).where(eq(dinners.householdId, h.id));
-      await tx.delete(groceryChecks).where(eq(groceryChecks.householdId, h.id));
-      await tx.delete(extras).where(and(eq(extras.householdId, h.id), eq(extras.got, true)));
+      await resetForNewWeek(tx, h.id);
       await tx.update(households).set({ weekOf: next.weekOf, isExample: false, welcomed: true }).where(eq(households.id, h.id));
       return snap;
     });

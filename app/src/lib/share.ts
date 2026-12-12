@@ -5,6 +5,7 @@ import { db } from '@/db';
 import { households, shareLinks, subscriptions } from '@/db/schema';
 import { getAccess } from './access';
 import { now } from './clock';
+import { catchUpWeek } from './week-rollover';
 
 // Share links let people without an account see (and, for the grocery list, tick off) one
 // household's list or week. A link's token is the link's id plus a signature made with a server
@@ -62,8 +63,9 @@ export async function openLink(token: string): Promise<OpenLink | null> {
   if (!id) return null;
   const [link] = await db.select().from(shareLinks).where(and(eq(shareLinks.id, id), isNull(shareLinks.revokedAt))).limit(1);
   if (!link) return null;
-  const [household] = await db.select().from(households).where(eq(households.id, link.householdId)).limit(1);
-  if (!household) return null;
+  const [row] = await db.select().from(households).where(eq(households.id, link.householdId)).limit(1);
+  if (!row) return null;
+  const household = await catchUpWeek(row);
   const [sub] = await db.select().from(subscriptions).where(eq(subscriptions.householdId, household.id)).limit(1);
   const access = getAccess({
     trialEndsAt: household.trialEndsAt, now: now(),
