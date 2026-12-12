@@ -6,7 +6,7 @@ import { headsUp } from './heads-up';
 import { importPrototypeWeek } from './import';
 import { LIBRARY, mealById, mealCopy } from './meals';
 import { sampleWeek } from './sample';
-import { addDays, fmtDay, fmtQty, fmtTime, isBusyEvening, zonedToday, type Today } from './week';
+import { addDays, canWrapUp, fmtDay, fmtQty, fmtTime, isBusyEvening, zonedToday, type Today } from './week';
 import { nextWeek, wrapStats } from './wrap-up';
 
 const WEEK_OF = '2026-11-02'; // a Monday
@@ -88,6 +88,11 @@ describe('heads up', () => {
   it('leads with wrap-up on Sunday and after the week rolls over', () => {
     expect(headsUp(sampleWeek(), WEEK_OF, on(6))[0].action).toBe('wrap-week');
     expect(headsUp(sampleWeek(), WEEK_OF, on(1, '2026-11-09'))[0].text).toMatch(/new week has started/);
+  });
+  it('opens wrap-up only on Sunday, or when the saved week is behind', () => {
+    expect([0, 1, 2, 3, 4, 5].map((d) => canWrapUp(WEEK_OF, on(d)))).toEqual([false, false, false, false, false, false]);
+    expect(canWrapUp(WEEK_OF, on(6))).toBe(true);
+    expect(canWrapUp(WEEK_OF, on(2, '2026-11-09'))).toBe(true);
   });
   it('is empty when the week is covered', () => {
     const week = sampleWeek();

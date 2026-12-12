@@ -14,7 +14,7 @@ import { recordEvent } from '@/lib/product-events';
 import { sampleWeek } from '@/lib/sample';
 import { getOrCreateLink, revokeLink, tokenFor, type ShareKind } from '@/lib/share';
 import { clearWeek, insertWeek, restoreSnapshot, takeSnapshot, type Tx } from '@/lib/store';
-import { isValidTimeZone, plural, zonedToday } from '@/lib/week';
+import { canWrapUp, isValidTimeZone, plural, zonedToday } from '@/lib/week';
 import { resetForNewWeek } from '@/lib/week-rollover';
 import { nextWeek } from '@/lib/wrap-up';
 
@@ -329,8 +329,10 @@ export async function restoreExample(): Promise<ActionResult> {
 /** Wrap-up: repeating plans carry over, everything else resets. */
 export async function startNextWeek(): Promise<ActionResult> {
   return run(async (h) => {
+    const today = zonedToday(h.timeZone, now());
+    if (!canWrapUp(h.weekOf, today)) return invalid('Wrap up opens on Sunday, at the end of the week. Nothing was changed.');
     const week = await loadWeek(h.id);
-    const next = nextWeek(week, h.weekOf, zonedToday(h.timeZone, now()));
+    const next = nextWeek(week, h.weekOf, today);
     const kept = next.week.events.length;
     const undoId = await db.transaction(async (tx) => {
       const snap = await takeSnapshot(tx, h.id);

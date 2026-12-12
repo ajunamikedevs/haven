@@ -188,20 +188,32 @@ test('household, wrap-up and bulk resets', async ({ page }) => {
   await expect(page.locator('.legend')).toContainText('Mia, 12');
   await expect(page.locator('.legend')).toContainText('Grandma Rose');
 
-  // Wrap up: repeating plans carry over, the rest resets, and it can be undone
+  // Wrap up is for the end of the week: closed midweek (today is Wednesday), open on Sunday
   await go(page, 'Household');
-  await page.getByRole('button', { name: 'Wrap up the week' }).click();
-  const wrap = page.locator('#weekDialog');
-  await expect(wrap.locator('.keeps li')).toHaveCount(5);
-  await expect(wrap.locator('.stat strong').first()).toContainText('2 / 6');
-  await wrap.getByRole('button', { name: 'Start next week' }).click();
-  await page.waitForURL('**/week');
-  await expect(toast(page)).toHaveText('Next week is ready, with 5 repeating plans carried over.');
-  await expect(page.locator('.dinner-add')).toHaveCount(7);
-  await expect(page.locator('.ev')).toHaveCount(5);
-  await undo(page).click();
-  await expect(page.locator('.dinner-add')).toHaveCount(1);
-  await expect(page.locator('.ev')).toHaveCount(11);
+  await expect(page.getByRole('button', { name: 'Wrap up the week' })).toBeDisabled();
+  await expect(page.getByText('Wrap up opens on Sunday, at the end of the week.')).toBeVisible();
+  const sunday = await page.request.post('/api/test/clock', { data: { now: '2026-11-22T10:00:00Z' } });
+  expect(sunday.ok()).toBe(true);
+  try {
+    await page.reload();
+    await expect(page.getByText('Wrap up opens on Sunday, at the end of the week.')).toHaveCount(0);
+
+    // Wrap up: repeating plans carry over, the rest resets, and it can be undone
+    await page.getByRole('button', { name: 'Wrap up the week' }).click();
+    const wrap = page.locator('#weekDialog');
+    await expect(wrap.locator('.keeps li')).toHaveCount(5);
+    await expect(wrap.locator('.stat strong').first()).toContainText('/ 6');
+    await wrap.getByRole('button', { name: 'Start next week' }).click();
+    await page.waitForURL('**/week');
+    await expect(toast(page)).toHaveText('Next week is ready, with 5 repeating plans carried over.');
+    await expect(page.locator('.dinner-add')).toHaveCount(7);
+    await expect(page.locator('.ev')).toHaveCount(5);
+    await undo(page).click();
+    await expect(page.locator('.dinner-add')).toHaveCount(1);
+    await expect(page.locator('.ev')).toHaveCount(11);
+  } finally {
+    await page.request.post('/api/test/clock', { data: { now: null } });
+  }
 
   // Bulk resets ask first
   await go(page, 'Household');
