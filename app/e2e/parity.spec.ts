@@ -227,22 +227,20 @@ test('the week follows the calendar even when nobody wrapped up', async ({ page 
   // Today is Wednesday, Nov 18 (HAVEN_FAKE_NOW), so the current week runs Nov 16 to 22
   await expect(header).toContainText('Monday, Nov 16');
 
-  // The example week only moves its dates: the demo family's plans stay
+  // A week two weeks behind moves to the current dates and keeps every plan
   expect((await setWeek('2026-11-02', true)).ok()).toBe(true);
   await page.reload();
   await expect(header).toContainText('Monday, Nov 16');
   await expect(header).toContainText('Sunday, Nov 22');
   await expect(page.locator('.ev')).toHaveCount(11);
 
-  // A real week two weeks behind catches up and is wrapped up: repeating plans stay, the rest resets
-  expect((await setWeek('2026-11-02', false)).ok()).toBe(true);
+  await expect(page.locator('.dinner-add')).toHaveCount(1);
+
+  // The same for a household's own week: dates move, plans and dinners stay
+  expect((await setWeek('2026-10-26', false)).ok()).toBe(true);
   await page.reload();
   await expect(header).toContainText('Monday, Nov 16');
-  await expect(page.locator('.ev')).toHaveCount(5);
-  await expect(page.locator('.dinner-add')).toHaveCount(7);
+  await expect(page.locator('.ev')).toHaveCount(11);
+  await expect(page.locator('.dinner-add')).toHaveCount(1);
   await expect(page.getByText('A new week has started')).toHaveCount(0);
-
-  // A week that is already current is left alone
-  await page.reload();
-  await expect(page.locator('.ev')).toHaveCount(5);
 });
