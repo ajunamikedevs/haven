@@ -13,7 +13,7 @@ import { addMember, clearThisWeek, removeMember, renameMember, restoreExample, s
 import { WrapSheet } from '../wrap-sheet';
 
 /** Everyone who shares the week: rename in place, add, remove, and start fresh. */
-export function HouseholdClient({ week, stats, rolled }: { week: Week; stats: WrapStats; rolled: boolean }) {
+export function HouseholdClient({ week, stats, rolled, canWrap }: { week: Week; stats: WrapStats; rolled: boolean; canWrap: boolean }) {
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [wrapOpen, setWrapOpen] = useState(false);
   const { act, pending } = useAct();
@@ -59,7 +59,7 @@ export function HouseholdClient({ week, stats, rolled }: { week: Week; stats: Wr
         <h2 id="resetTitle" style={{ fontSize: 16 }}>Start fresh</h2>
         <p className="muted" style={{ fontSize: 14 }}>Wrap up the week to carry repeating plans forward, clear everything but keep everyone above, or bring back the example family.</p>
         <div className="row">
-          <button className="btn btn-quiet btn-sm" type="button" onClick={() => setWrapOpen(true)}><Icon name="repeat" size="sm" />Wrap up the week</button>
+          <button className="btn btn-quiet btn-sm" type="button" disabled={!canWrap} aria-describedby={canWrap ? undefined : 'wrapWhen'} onClick={() => setWrapOpen(true)}><Icon name="repeat" size="sm" />Wrap up the week</button>
           <button className="btn btn-quiet btn-sm" type="button" onClick={() => setConfirm({
             title: 'Clear this week?', body: 'All events, dinners and grocery items go away. Your household stays.', label: 'Clear the week',
             run: () => act(() => clearThisWeek(), (r) => toWeek(r.ok)),
@@ -69,6 +69,7 @@ export function HouseholdClient({ week, stats, rolled }: { week: Week; stats: Wr
             run: () => act(() => restoreExample(), (r) => toWeek(r.ok)),
           })}>Restore the example</button>
         </div>
+        {!canWrap && <p id="wrapWhen" className="muted" style={{ fontSize: 13, marginTop: 8 }}>Wrap up opens on Sunday, at the end of the week.</p>}
       </section>
 
       <ConfirmSheet confirm={confirm} onClose={() => setConfirm(null)} />

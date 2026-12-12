@@ -74,6 +74,11 @@ export function isBusyEvening(events: EventItem[], day: number): boolean {
   return events.some((e) => e.day === day && !!e.time && e.time >= '17:00');
 }
 
+/** Wrap up is for the end of the week: Sunday, or any time the saved week is behind the calendar. */
+export function canWrapUp(weekOf: string, today: Today): boolean {
+  return today.dayIndex === 6 || weekRolled(weekOf, today);
+}
+
 /** The saved week is behind the calendar: time to wrap up. */
 export function weekRolled(weekOf: string, today: Today): boolean {
   return weekOf < today.weekOf;

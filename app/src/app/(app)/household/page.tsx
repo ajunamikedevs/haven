@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { now } from '@/lib/clock';
 import { loadWeek, requireHousehold } from '@/lib/dal';
-import { weekRolled, zonedToday } from '@/lib/week';
+import { canWrapUp, weekRolled, zonedToday } from '@/lib/week';
 import { wrapStats } from '@/lib/wrap-up';
 import { HouseholdClient } from './household-client';
 
@@ -23,7 +23,7 @@ async function HouseholdData() {
   const today = zonedToday(household.timeZone, now());
   return (
     <>
-      <HouseholdClient week={week} stats={wrapStats(week, household.weekOf, today)} rolled={weekRolled(household.weekOf, today)} />
+      <HouseholdClient week={week} stats={wrapStats(week, household.weekOf, today)} rolled={weekRolled(household.weekOf, today)} canWrap={canWrapUp(household.weekOf, today)} />
       <section className="narrow account-panel" aria-labelledby="accountTitle">
         <div className="panel reset-panel">
           <h2 id="accountTitle" style={{ fontSize: 16 }}>Account</h2>
