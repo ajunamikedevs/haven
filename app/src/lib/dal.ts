@@ -9,6 +9,7 @@ import { getAccess, type Access } from './access';
 import { auth } from './auth';
 import { now } from './clock';
 import type { Week } from './types';
+import { catchUpWeek } from './week-rollover';
 
 // The data access layer. Everything that reads or writes household data goes through here,
 // and every query is scoped to the household that belongs to the signed-in user: an id
@@ -30,7 +31,8 @@ export async function requireUser(): Promise<SessionUser> {
 
 export const getHousehold = cache(async (userId: string): Promise<Household | null> => {
   const [row] = await db.select().from(households).where(eq(households.ownerUserId, userId)).limit(1);
-  return row ?? null;
+  // The week's dates always follow the calendar, even if nobody wrapped up last week
+  return row ? catchUpWeek(row) : null;
 });
 
 /** The signed-in user's household. Sends new accounts to set one up first. */

@@ -219,3 +219,28 @@ test('household, wrap-up and bulk resets', async ({ page }) => {
   await expect(page.locator('.ev')).toHaveCount(11);
   await expect(page.locator('.legend')).toContainText('Maya');
 });
+
+test('the week follows the calendar even when nobody wrapped up', async ({ page }) => {
+  await signUp(page);
+  const setWeek = (weekOf: string, isExample: boolean) => page.request.post('/api/test/week', { data: { weekOf, isExample } });
+  const header = page.locator('.page-head .sub', { hasText: '–' });
+  // Today is Wednesday, Nov 18 (HAVEN_FAKE_NOW), so the current week runs Nov 16 to 22
+  await expect(header).toContainText('Monday, Nov 16');
+
+  // A week two weeks behind moves to the current dates and keeps every plan
+  expect((await setWeek('2026-11-02', true)).ok()).toBe(true);
+  await page.reload();
+  await expect(header).toContainText('Monday, Nov 16');
+  await expect(header).toContainText('Sunday, Nov 22');
+  await expect(page.locator('.ev')).toHaveCount(11);
+
+  await expect(page.locator('.dinner-add')).toHaveCount(1);
+
+  // The same for a household's own week: dates move, plans and dinners stay
+  expect((await setWeek('2026-10-26', false)).ok()).toBe(true);
+  await page.reload();
+  await expect(header).toContainText('Monday, Nov 16');
+  await expect(page.locator('.ev')).toHaveCount(11);
+  await expect(page.locator('.dinner-add')).toHaveCount(1);
+  await expect(page.getByText('A new week has started')).toHaveCount(0);
+});
